@@ -1,0 +1,19 @@
+@import "tailwindcss";
+@import "tailwindcss/preflight"
+@tailwind utilities;
+@plugin "@tailwindcss/typography";
+
+@theme {
+  --font-sans: Inter, sans-serif, system-ui;
+
+  --color-aishop-50: #ebeaed;
+  --color-aishop-100: #c1bfc7;
+  --color-aishop-200: #a3a0ac;
+  --color-aishop-300: #797486;
+  --color-aishop-400: #5f596e;
+  --color-aishop-500: #37304a;
+  --color-aishop-600: #322c43;
+  --color-aishop-700: #272235;
+  --color-aishop-800: #1e1a29;
+  --color-aishop-900: #17141f;
+}
