@@ -1,8 +1,8 @@
-# AiShopping API Documentation
+# AiShopping API - Documentação
 
 ## Visão Geral
 
-A AiShopping API é um serviço de recomendação de produtos que utiliza agentes de IA para pesquisar, analisar e recomendar produtos com base nas necessidades do usuário. A API funciona através de streaming de eventos (Server-Sent Events) para fornecer atualizações em tempo real do processo de pesquisa.
+A AiShopping API é um sistema de pesquisa inteligente de produtos que utiliza IA para buscar, analisar e recomendar produtos com base nas especificações do usuário. A API oferece comunicação em tempo real através de Server-Sent Events (SSE) e funciona com um sistema de chat baseado em sessões.
 
 ## Base URL
 
@@ -12,184 +12,179 @@ http://localhost:3000
 
 ## Endpoints
 
-### 1. Criar Chat
+### 1. Criar Nova Sessão de Chat
 
-Cria uma nova sessão de chat para interação com o agente de compras.
+**POST** `/chats`
 
-```http
-POST /chats
-```
+Cria uma nova sessão de chat e retorna um ID único para a sessão.
 
-**Response:**
+#### Response
+
 ```json
 {
   "id": "550e8400-e29b-41d4-a716-446655440000"
 }
 ```
 
-### 2. Iniciar Pesquisa de Produto
+### 2. Listar Chats
 
-Inicia uma pesquisa de produto utilizando o agente de IA.
+**GET** `/chats`
 
-```http
-POST /chats/{chat_id}
+Retorna todas as sessões de chat ativas.
+
+#### Response
+
+```json
+{
+  "550e8400-e29b-41d4-a716-446655440000": "teclado mecânico",
+  "550e8400-e29b-41d4-a716-446655440001": "smartphone android"
+}
+```
+
+### 3. Interagir com Chat (Principal)
+
+**POST** `/chats/{chat_id}`
+
+Envia uma consulta para o agente de compras e recebe a resposta via Server-Sent Events.
+
+#### Headers
+
+```
 Content-Type: application/json
+Accept: text/event-stream
 ```
 
-**Request Body:**
+#### Body
+
 ```json
 {
-  "query": "celular barato para ligações e WhatsApp",
-  "specifications": ""
+  "query": "Quero comprar um teclado mecânico",
+  "specifications": "sem fio, até 1000 reais"
 }
 ```
 
-**Parameters:**
-- `chat_id` (path): ID do chat criado anteriormente
-- `query` (body, required): Descrição do produto desejado
-- `specifications` (body, optional): Especificações adicionais ou preferências
+#### Parâmetros
 
-## Fluxo de Interação
+- `query` (string, obrigatório): Descrição do produto que o usuário deseja comprar
+- `specifications` (string, opcional): Especificações detalhadas do produto (preço, características, etc.)
 
-### Cenário 1: Query Específica (Com Especificações)
-Se o usuário fornecer especificações detalhadas, o agente procederá diretamente com a pesquisa.
+#### Response
 
-### Cenário 2: Query Genérica (Sem Especificações)
-Se as especificações não forem informadas ou forem vagas, o agente retornará uma pergunta de follow-up solicitando mais detalhes.
+A resposta é transmitida via Server-Sent Events (SSE) com diferentes tipos de mensagens:
 
-**Exemplo de resposta com pergunta:**
+##### Tipos de Mensagens SSE
+
+1. **Mensagens de Status/Progresso**
 ```
-data: [ASK_HUMAN] Entendi que você está procurando por um celular. Para fazer a melhor recomendação, preciso de mais informações:
-
-• Qual sua faixa de preço?
-• Para que você vai usar principalmente? (jogos, trabalho, redes sociais, etc.)
-• Tem preferência de marca?
-• Tamanho de tela desejado?
-• Alguma característica específica importante? (câmera, bateria, etc.)
+data: {"time": "2025-08-28_20-35-11", "id": "b11d3361-3468-4977-b9f8-5628065018a5", "type": "INFO", "content": "RECEPTIONIST 🤖 -> Entendi que você está procurando por..."}
 ```
 
-**Segunda Request (Com Especificações):**
-```json
-{
-  "query": "celular barato para ligações e WhatsApp",
-  "specifications": "Quero algo básico, até R$ 800, só para WhatsApp e ligações, marca não importa"
-}
+2. **Informações de Pesquisa**
+```
+data: {"time": "2025-08-28_20-35-13", "id": "b11d3361-3468-4977-b9f8-5628065018a5", "type": "INFO", "content": "Searching: melhores teclados mecânicos sem fio até 1000 reais 2024"}
 ```
 
-## Formato de Resposta (Server-Sent Events)
-
-A API retorna dados em formato de Server-Sent Events (SSE), permitindo acompanhar o progresso da pesquisa em tempo real.
-
-### Headers de Resposta
+3. **Dados de Sites Sendo Analisados**
 ```
-Content-Type: text/event-stream
-Cache-Control: no-cache
-Connection: keep-alive
-Access-Control-Allow-Origin: *
+data: {"time": "2025-08-28_20-35-17", "id": "b11d3361-3468-4977-b9f8-5628065018a5", "type": "INFO", "content": {"site": "https://www.reddit.com/r/LogitechG/comments/19fe9t3/g915_tkl_worth_it_in_2024/?tl=pt-br", "icon": "https://www.google.com/s2/favicons?domain=www.reddit.com", "title": "", "id": "dffefa73-1c56-4e22-869f-4ab3a794e7b8", "start_time": 1756424117.6035047, "end_time": null}}
 ```
 
-### Tipos de Eventos
-
-#### 1. Logs de Processo (INFO)
+4. **Pergunta de Follow-up** (quando especificações não são fornecidas)
 ```
-data: {"time": "2025-08-24_18-11-39", "id": "3bf73d41-84ec-4ecc-a24c-7f1df64ad8f6", "type": "INFO", "content": "\nRECEPTIONIST 🤖 -> Entendi que você está procurando por:\n• Celular barato\n• Uso básico: apenas para ligações e WhatsApp\n\nVou pesquisar as melhores opções para você com base nesses critérios."}
+data: [ASK_HUMAN] Preciso de mais informações. Qual é o seu orçamento máximo? Você tem preferência por alguma marca específica?
 ```
 
-#### 2. Status de Pesquisa
+5. **Resposta Final** (análise completa dos produtos)
 ```
-data: {"time": "2025-08-24_18-11-41", "id": "3bf73d41-84ec-4ecc-a24c-7f1df64ad8f6", "type": "INFO", "content": "Searching: celular barato para chamadas e whatsapp 2024"}
-```
-
-#### 3. Extração de Dados
-```
-data: {"time": "2025-08-24_18-11-42", "id": "3bf73d41-84ec-4ecc-a24c-7f1df64ad8f6", "type": "INFO", "content": "Extracting data from: ['https://guiamobile.com/melhores-celulares-ate-1200', 'https://www.buscape.com.br/celular/conteudo/celulares-baratos']"}
+data: [RESPONSE] # Análise Comparativa: Teclados Mecânicos Sem Fio até R$ 1000
+[Markdown com análise detalhada dos produtos...]
 ```
 
-#### 4. Salvamento de Produtos
-```
-data: {"time": "2025-08-24_18-14-04", "id": "3bf73d41-84ec-4ecc-a24c-7f1df64ad8f6", "type": "INFO", "content": "\nSaving to memory: Xiaomi Redmi 12C -> **Especificações**:\n- Tela: IPS 6,71\" HD+\n- Processador: Helio G85\n- RAM: 4 GB\n- Preço: a partir de R$ 749"}
-```
-
-#### 5. Pergunta para o Usuário (Follow-up)
-```
-data: [ASK_HUMAN] Preciso de mais informações sobre suas preferências para fazer a melhor recomendação...
-```
-
-#### 6. Tempo de Execução
-```
-data: Execution time: 186.46s
-```
-
-#### 7. Resposta Final (Análise Completa)
-```
-data: [RESPONSE] # Análise Comparativa: Celulares Básicos para Ligações e WhatsApp
-[Conteúdo completo da análise em Markdown]
-```
-
-#### 8. Finalização
+6. **Mensagens de Controle**
 ```
 data: [DONE]
-```
-
-#### 9. Estados de Erro/Cancelamento
-```
 data: [CANCELLED]
-data: Error: [Mensagem de erro]
+data: Execution time: 45.67s
 ```
 
-## Estados da Aplicação
+#### Códigos de Status
 
-### 1. **Idle**
-- Chat criado, aguardando consulta inicial
+- `200`: Sucesso - Stream de dados iniciado
+- `404`: Chat não encontrado
 
-### 2. **Searching** 
-- Pesquisa em andamento
-- Exibir logs em tempo real
-- Mostrar progresso dos agentes
+## Fluxo de Uso
 
-### 3. **Waiting for Input**
-- Agente fez pergunta de follow-up
-- Aguardando especificações do usuário
-- Exibir formulário de resposta
+### Cenário 1: Consulta com Especificações Completas
 
-### 4. **Completed**
-- Análise finalizada
-- Exibir recomendações completas
-- Permitir nova consulta
+1. **Criar chat**: `POST /chats`
+2. **Enviar consulta completa**: `POST /chats/{chat_id}` com `query` e `specifications`
+3. **Receber resposta**: Stream SSE com análise completa dos produtos
 
-### 5. **Error/Cancelled**
-- Tratar erros de conexão
-- Permitir nova tentativa
+### Cenário 2: Consulta que Requer Follow-up
 
-## Fluxo Típico de Interação
+1. **Criar chat**: `POST /chats`
+2. **Enviar consulta inicial**: `POST /chats/{chat_id}` apenas com `query`
+3. **Receber pergunta**: Stream SSE com `[ASK_HUMAN]` solicitando mais informações
+4. **Enviar especificações**: `POST /chats/{chat_id}` com o mesmo `chat_id`, `query` original e `specifications` baseadas na pergunta
+5. **Receber resposta final**: Stream SSE com análise completa dos produtos
 
-```mermaid
-graph TD
-    A[Usuário faz query inicial] --> B[API analisa especificidade]
-    B --> C{Query específica?}
-    C -->|Sim| D[Inicia pesquisa completa]
-    C -->|Não| E[Retorna pergunta follow-up]
-    E --> F[Usuário responde com especificações]
-    F --> D
-    D --> G[Pesquisa web + análise]
-    G --> H[Retorna análise completa]
-    H --> I[Processo concluído]
+## Estrutura da Resposta Final
+
+A resposta final é retornada como um documento Markdown estruturado contendo:
+
+- **Contexto do Mercado**: Análise geral da categoria de produto
+- **Análise Individual**: Revisão detalhada de cada produto encontrado
+- **Comparativo**: Tabela comparativa dos melhores produtos
+- **Recomendação**: Sugestão principal e alternativas
+
+### Exemplo de Produto na Resposta
+
+```json
+{
+  "name": "Logitech G515 TKL",
+  "image": "https://m.media-amazon.com/images/I/71lVQORUsNL._AC_SL1500_.jpg",
+  "model": "G515 TKL",
+  "specifications": {
+    "Tipo": "Mecânico Tenkeyless",
+    "Conexão": "USB LightSpeed 2,4 GHz + Bluetooth + USB-C",
+    "Switches": "GX Brown (Tátil silencioso)",
+    "Layout": "ABNT2 brasileiro"
+  },
+  "pricing": {
+    "price_range": "R$ 799 - R$ 900",
+    "currency": "BRL",
+    "last_updated": "2024-06-17"
+  },
+  "ratings": {
+    "average_score": "4.0/5.0",
+    "total_reviews": "indefinido",
+    "pros": ["Alta versatilidade de conexão", "Layout ABNT2 nacional"],
+    "cons": ["Sem software dedicado para iluminação"]
+  },
+  "availability": {
+    "in_stock": true,
+    "delivery_time": "2-5 dias úteis",
+    "retailer": "Amazon Brasil"
+  },
+  "purchase_url": "https://amzn.to/3SzKGLo",
+  "metadata": {
+    "source_website": "https://www.guiadosperifericos.com.br/melhores-teclados-mecanicos/"
+  }
+}
 ```
 
-## Considerações Importantes
+## Considerações Técnicas
 
-### Performance
-- Tempo médio: 2-4 minutos para pesquisa completa
-- Follow-up adiciona ~30s ao processo total
-- Suporte a cancelamento em qualquer momento
+- **Timeout**: Conexões SSE podem ter timeout, implemente reconexão automática
+- **Rate Limiting**: Evite múltiplas requisições simultâneas para o mesmo chat
+- **Cancelamento**: O cliente pode fechar a conexão SSE para cancelar a operação
+- **Encoding**: Todas as respostas utilizam UTF-8
+- **CORS**: API configurada para aceitar requisições de qualquer origem
 
-### UX Recomendada
-- Sempre mostrar progresso em tempo real
-- Deixar claro quando aguardando input do usuário
-- Permitir edição da query inicial após follow-up
-- Oferecer sugestões de especificações comuns
+## Tratamento de Erros
 
-### Tratamento de Erros
-- Timeout de conexão: reconectar automaticamente
-- Erro de processamento: exibir mensagem clara
-- Conexão perdida durante follow-up: manter estado da pergunta
+- Conexões perdidas resultam em `[CANCELLED]`
+- Erros internos são reportados como `Error: {mensagem}`
+- Chats inexistentes retornam `404 Not Found`
+
+Esta documentação deve facilitar a integração da API com interfaces frontend, permitindo criar experiências de usuário ricas e interativas para pesquisa de produtos com IA.
