@@ -1,0 +1,71 @@
+const BASE_URL = 'http://localhost:3000';
+
+export type ChatId = string;
+
+export interface CreateChatResponse {
+  id: ChatId;
+}
+
+export interface ListChatsResponse {
+  [id: string]: string;
+}
+
+export interface ChatQueryRequest {
+  query: string;
+  specifications?: string;
+}
+
+export type SSEMessage = { type: "ASK_HUMAN" | "RESPONSE" | "AGENT" | "END" | "CANCELLED" | "ERROR"; content: string; } 
+  | { type: "END_TIME"; content: number; }
+  | { type: "SEARCH"; content: { query: string; sites: string[] } }
+  | { type: "SITE"; content: { id: string; start_time: number; end_time: number; site: string; icon: string; title: string; } }
+  | { type: "PRODUCTS"; content: object; }
+
+export async function createChat(): Promise<CreateChatResponse> {
+  return fetch(`${BASE_URL}/chats`, { method: 'POST' }).then(res => res.json())
+}
+
+export function listChats(): Promise<ListChatsResponse> {
+  return fetch(`${BASE_URL}/chats`).then(res => res.json())
+}
+
+/**
+ * Interage com o chat via SSE.
+ * @param chatId ID da sessão de chat
+ * @param body Consulta e especificações
+ * @param onMessage Callback para cada mensagem SSE recebida
+ * @returns Função para cancelar a conexão
+ */
+export async function interactWithChat(
+  chatId: ChatId,
+  body: ChatQueryRequest,
+  onMessage: (msg: SSEMessage) => void
+): Promise<void> {
+  const res = await fetch(`${BASE_URL}/chats/${chatId}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Accept": "text/event-stream"
+    },
+    body: JSON.stringify(body)
+  })
+
+  const stream = res.body!.getReader();
+  const decoder = new TextDecoder('utf-8');
+
+  let keepStreaming = true;
+  do {
+    const { done, value } = await stream.read()
+    keepStreaming = !done;
+
+    if (value) {
+      const event = decoder.decode(value);
+      
+      for await (const match of event.matchAll(/^data:\s([\s\S]+?)(?=\n{2}|$(?![\s|S]))/gm)) {
+        onMessage(JSON.parse(match[1]).content);
+      }
+    }
+
+    
+  } while (keepStreaming);
+}

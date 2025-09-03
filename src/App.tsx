@@ -8,6 +8,7 @@ import './styles/global.css'
 import { Sidebar } from './components/Sidebar';
 import clsx from 'clsx';
 import { Header } from './components/Header';
+import { createChat, interactWithChat } from './lib/api';
 
 export type Chat = {
   id: string;
@@ -21,29 +22,63 @@ function App() {
     {id: "2", name: "Mouse"}
   ]);
   const [inputMessage, setInputMessage] = useState("");
+  const [query, setQuery] = useState("");
+  
   const [isLoading, setIsLoading] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [heroVisible, setHeroVisible] = useState(true);
   const [showMessages, setShowMessages] = useState(false);
-  const messagesEndRef = useRef<HTMLDivElement | null>(null);
   
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (messagesEndRef.current) {
       messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
     }
   }, [messages]);
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     
     if (messages.length === 0) {
       setHeroVisible(false);
       setTimeout(() => setShowMessages(true), 300);
+      setQuery(inputMessage)
     }
     
-    setMessages(state => [...state, { id: String(state.length+1), content: inputMessage, kind: 'USER' }])
+    setMessages(state => [...state, { id: String(Date.now()), content: inputMessage, kind: 'USER' }])
     setInputMessage("")
+
+    // const chatId = messages.length === 0 ? (await createChat()).id : ""
+
+    setIsLoading(true)
+    interactWithChat(
+      "mock", 
+      { 
+        query: messages.length === 0 ? inputMessage : query, 
+        specifications: messages.length === 0 ? undefined : inputMessage 
+      }, 
+      (msg) => {
+        console.log({ msg })
+        if (!msg || !msg.content || (messages.length === 0 && msg.type === "AGENT")) return;
+
+        if (!["SEARCH","SITE","PRODUCTS"].includes(msg.type)) {
+          setMessages(state => [
+            ...state, 
+            { id: String(Date.now()), content: msg.content as string, kind: 'AI' }]
+          )
+          
+        } else
+        if (msg.type === "SEARCH") {
+          setMessages(state => [
+            ...state, 
+            { id: String(Date.now()), content: msg.content.query, kind: 'SEARCH', thinking: msg.content.sites.join("\n") }]
+          )
+        }
+        
+      }
+    ).finally(() => setIsLoading(false))
   }
+
 
   return (
     <Collapsible.Root onOpenChange={setIsSidebarOpen} className='bg-aishop-900 text-aishop-100'>
@@ -53,7 +88,7 @@ function App() {
         <Sidebar chats={chats}/>
 
         <Chat.Root>
-          <section className='w-4xl flex flex-1 flex-col items-center justify-center'>
+          <section className='w-3xl flex flex-1 flex-col items-center justify-center'>
             {!showMessages && (
               <div className={clsx("transition-opacity duration-300 ease-out", { 'opacity-100': heroVisible, 'opacity-0': !heroVisible })}>
                 <Hero />
