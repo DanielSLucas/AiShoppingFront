@@ -21,9 +21,9 @@ export function ChatMessagesContainer({ children }: Props) {
   return (
     <div 
       className={clsx(
-        'w-full px-4 flex flex-col gap-4 text-justify transition-all duration-700 ease-out overflow-hidden h-0 opacity-0',
+        'w-full px-4 flex flex-col items-center gap-4 text-justify transition-all duration-700 ease-out overflow-hidden h-0 opacity-0 mx-auto',
         {  
-          'flex-1 opacity-100 animate-expand-container': isVisible
+          'flex-1 opacity-100 animate-expand-container min-h-0 overflow-y-auto': isVisible
         }
       )}
     >

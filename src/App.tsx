@@ -58,8 +58,8 @@ function App() {
         specifications: messages.length === 0 ? undefined : inputMessage 
       }, 
       (msg) => {
-        console.log({ msg })
-        if (!msg || !msg.content || (messages.length === 0 && msg.type === "AGENT")) return;
+        console.log({ msg, length: messages.length })
+        if (!msg || !msg.content || (msg.type === "AGENT" && messages.length !== 2)) return;
 
         if (!["SEARCH","SITE","PRODUCTS"].includes(msg.type)) {
           setMessages(state => [
@@ -71,7 +71,7 @@ function App() {
         if (msg.type === "SEARCH") {
           setMessages(state => [
             ...state, 
-            { id: String(Date.now()), content: msg.content.query, kind: 'SEARCH', thinking: msg.content.sites.join("\n") }]
+            { id: String(Date.now()), content: msg.content.query, kind: 'SEARCH', sites: msg.content.sites }]
           )
         }
         
@@ -88,7 +88,7 @@ function App() {
         <Sidebar chats={chats}/>
 
         <Chat.Root>
-          <section className='w-3xl flex flex-1 flex-col items-center justify-center'>
+          <section className='w-full flex flex-1 flex-col items-center min-h-0'>
             {!showMessages && (
               <div className={clsx("transition-opacity duration-300 ease-out", { 'opacity-100': heroVisible, 'opacity-0': !heroVisible })}>
                 <Hero />
@@ -117,6 +117,7 @@ function App() {
               onSubmit={handleSubmit}
             />
           </section>
+
         </Chat.Root>
       </div>
     </Collapsible.Root>

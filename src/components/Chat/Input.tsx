@@ -1,4 +1,5 @@
 import { PaperPlaneRightIcon } from "@phosphor-icons/react";
+import { useEffect, useRef } from "react";
 
 interface Props {
   value: string;
@@ -9,13 +10,22 @@ interface Props {
 }
 
 export function ChatInput({ value, loading, placeholder, onChange, onSubmit }: Props) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (!loading) {
+      ref.current?.focus()
+    }
+  }, [loading])
+
   return (
-    <div className="w-full sticky bottom-0 pb-5 bg-aishop-900">
+    <div className="w-3xl px-4 pb-5 bg-aishop-900">
       <form 
         className="relative flex items-center justify-between w-full bg-aishop-700 rounded-2xl"
         onSubmit={onSubmit}
       >
         <textarea
+          ref={ref}
           value={value}
           onChange={onChange}
           placeholder={placeholder || ""}
