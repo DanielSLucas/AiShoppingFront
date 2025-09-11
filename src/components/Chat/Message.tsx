@@ -1,9 +1,10 @@
 import ReactMarkdown from 'react-markdown';
 import * as Collapsible from '@radix-ui/react-collapsible'
 import clsx from "clsx";
-import { CaretDownIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
+import { CaretDownIcon, MagnifyingGlassIcon, RobotIcon, TimerIcon } from '@phosphor-icons/react';
 
-export type ChatMessage = UserMessage | AIMessage | SearchMessage;
+export type ChatMessage = UserMessage 
+  | AIMessage | SearchMessage | EndTimeMessage | AgentMessage;
 
 type BaseChatMessage = {
   id: string;
@@ -11,6 +12,8 @@ type BaseChatMessage = {
 }
 
 type UserMessage = BaseChatMessage & { kind: 'USER' }
+type EndTimeMessage = BaseChatMessage & { kind: 'END_TIME' }
+type AgentMessage = BaseChatMessage & { kind: 'AGENT' }
 
 type AIMessage = BaseChatMessage & {
   kind: 'AI';
@@ -36,6 +39,10 @@ export function ChatMessageComponent(props: ChatMessageProps<ChatMessage>) {
       return <UserMessage {...(props as ChatMessageProps<UserMessage>)} />;
     case "SEARCH":
       return <SearchMessage {...(props as ChatMessageProps<SearchMessage>)} />;
+    case "END_TIME":
+      return <EndTimeMessage {...(props as ChatMessageProps<EndTimeMessage>)} />;
+    case "AGENT":
+      return <AgentMessage {...(props as ChatMessageProps<AgentMessage>)} />;
     default:
       return null;
   }
@@ -77,24 +84,10 @@ function AIMessage({ msg, isLoading, isLast }: ChatMessageProps<AIMessage>) {
   )
 }
 
-function SearchMessage({ msg, isLoading, isLast }: ChatMessageProps<SearchMessage>) {
+function SearchMessage({ msg, isLoading }: ChatMessageProps<SearchMessage>) {
   return (
     <article className='w-full max-w-3xl flex justify-center'>
       <div className='p-2'>
-        {(isLoading && isLast && !msg.sites.length) && <span className="text-xs text-aishop-300">Buscando...</span>}
-          
-        {!msg.sites.length && (
-          <Collapsible.Root>
-            <Collapsible.Trigger className={clsx('text-xs text-aishop-300 flex items-center p-1 pl-2 rounded hover:bg-aishop-600 hover:text-aishop-100 transition-colors duration-200', { "animate-pulse": isLoading })}>
-              Buscando...
-              <CaretDownIcon className="ml-2 h-3 w-3"/>
-            </Collapsible.Trigger>
-            <Collapsible.Content className='bg-aishop-800 p-2 rounded-xl my-1 overflow-auto'>
-              <ul>{msg.sites.map(s => <li key={s}>{s}</li>)}</ul>
-            </Collapsible.Content>
-          </Collapsible.Root>
-        )}
-
         <div className={clsx('flex items-center gap-2', { "animate-pulse": isLoading  })}>
           <MagnifyingGlassIcon />
           <p>
@@ -104,4 +97,50 @@ function SearchMessage({ msg, isLoading, isLast }: ChatMessageProps<SearchMessag
       </div>
     </article>
   )
+}
+
+function EndTimeMessage({ msg }: ChatMessageProps<EndTimeMessage>) {
+  return (
+    <article className='w-full max-w-3xl flex justify-center'>
+      <div className='p-2'>
+        <div className='flex items-center gap-2'>
+          <TimerIcon />
+          <p>
+            {msg.content}
+          </p>
+        </div>
+      </div>
+    </article>
+  )
+}
+
+function AgentMessage({ msg }: ChatMessageProps<AgentMessage>) {
+  const TRUNCATE_LENGTH = 100;
+  const isTruncated = msg.content.length > TRUNCATE_LENGTH;
+  const truncatedText = isTruncated
+    ? msg.content.slice(0, TRUNCATE_LENGTH) + '...'
+    : msg.content;
+
+  console.log({ isTruncated })
+
+  return (
+    <article className='w-full max-w-3xl flex justify-start'>
+      <div className='w-full p-2 rounded-xl border-1 border-aishop-700'>
+        <Collapsible.Root defaultOpen={!isTruncated}>
+          <Collapsible.Trigger className={clsx('w-full text-sm text-aishop-300 flex items-center justify-between p-1 pl-2 rounded hover:bg-aishop-600 hover:text-aishop-100 transition-colors duration-200')}>
+            <RobotIcon className="mr-2 text-xl" />
+            {truncatedText}
+            {isTruncated && <CaretDownIcon className="ml-2 h-3 w-3" />}
+          </Collapsible.Trigger>
+          {isTruncated && (
+            <Collapsible.Content className='p-2 my-1'>
+              <div className="prose prose-invert prose-headings:mt-0 w-full max-w-none">
+                <ReactMarkdown>{msg.content}</ReactMarkdown>
+              </div>
+            </Collapsible.Content>
+          )}
+        </Collapsible.Root>
+      </div>
+    </article>
+  );
 }

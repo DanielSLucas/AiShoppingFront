@@ -59,9 +59,9 @@ function App() {
       }, 
       (msg) => {
         console.log({ msg, length: messages.length })
-        if (!msg || !msg.content || (msg.type === "AGENT" && messages.length !== 2)) return;
+        if (!msg || !msg.content) return;
 
-        if (!["SEARCH","SITE","PRODUCTS"].includes(msg.type)) {
+        if (["ASK_HUMAN","RESPONSE"].includes(msg.type)) {
           setMessages(state => [
             ...state, 
             { id: String(Date.now()), content: msg.content as string, kind: 'AI' }]
@@ -72,6 +72,18 @@ function App() {
           setMessages(state => [
             ...state, 
             { id: String(Date.now()), content: msg.content.query, kind: 'SEARCH', sites: msg.content.sites }]
+          )
+        } else
+        if (msg.type === "END_TIME") {
+          setMessages(state => [
+            ...state, 
+            { id: String(Date.now()), content: msg.content, kind: 'END_TIME'}]
+          )
+        } else
+        if (msg.type === "AGENT") {
+          setMessages(state => [
+            ...state, 
+            { id: String(Date.now()), content: msg.content, kind: 'AGENT'}]
           )
         }
         
@@ -88,7 +100,7 @@ function App() {
         <Sidebar chats={chats}/>
 
         <Chat.Root>
-          <section className='w-full flex flex-1 flex-col items-center min-h-0'>
+          <section className='w-full flex flex-1 flex-col items-center justify-center min-h-0'>
             {!showMessages && (
               <div className={clsx("transition-opacity duration-300 ease-out", { 'opacity-100': heroVisible, 'opacity-0': !heroVisible })}>
                 <Hero />

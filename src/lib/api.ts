@@ -16,7 +16,7 @@ export interface ChatQueryRequest {
 }
 
 export type SSEMessage = { type: "ASK_HUMAN" | "RESPONSE" | "AGENT" | "END" | "CANCELLED" | "ERROR"; content: string; } 
-  | { type: "END_TIME"; content: number; }
+  | { type: "END_TIME"; content: string; }
   | { type: "SEARCH"; content: { query: string; sites: string[] } }
   | { type: "SITE"; content: { id: string; start_time: number; end_time: number; site: string; icon: string; title: string; } }
   | { type: "PRODUCTS"; content: object; }
