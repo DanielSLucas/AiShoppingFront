@@ -8,7 +8,7 @@ import './styles/global.css'
 import { Sidebar } from './components/Sidebar';
 import clsx from 'clsx';
 import { Header } from './components/Header';
-import { createChat, interactWithChat } from './lib/api';
+import { createChat, interactWithChat, listChats } from './lib/api';
 
 export type Chat = {
   id: string;
@@ -16,13 +16,11 @@ export type Chat = {
 }
 
 const isLastMsgAPlaceholder = (s: ChatMessage[]) => s.length && s[s.length-1].kind === 'AI' && s[s.length-1].content === '...'
+const abortController = new AbortController()
 
 function App() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [chats, setChats] = useState<Chat[]>([
-    {id: "1", name: "Teclado"},
-    {id: "2", name: "Mouse"}
-  ]);
+  const [chats, setChats] = useState<Chat[]>([]);
   const [inputMessage, setInputMessage] = useState("");
   const [query, setQuery] = useState("");
   const [chatId, setChatId] = useState("");
@@ -31,6 +29,7 @@ function App() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [heroVisible, setHeroVisible] = useState(true);
   const [showMessages, setShowMessages] = useState(false);
+  const [aborted, setAborted] = useState(false);
   
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -38,10 +37,17 @@ function App() {
       messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
     }
   }, [messages]);
+  
+  useEffect(() => {
+    listChats()
+      .then(chats => setChats(Object.entries(chats).map(([k, v]) => ({id: k, name: v}))))
+  }, [])
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     
+    if (aborted) return;
+
     if (messages.length === 0) {
       setHeroVisible(false);
       setTimeout(() => setShowMessages(true), 300);
@@ -55,7 +61,10 @@ function App() {
     ])
     setInputMessage("")
 
-    const chat = chatId || (await createChat()).id
+    const chat = chatId || (await createChat().then(c => {
+      setChats(state => [...state, { id: c.id, name: inputMessage }])
+      return c;
+    })).id
     setChatId(chat);
 
 
@@ -67,7 +76,6 @@ function App() {
         specifications: messages.length === 0 ? undefined : inputMessage 
       }, 
       (msg) => {
-        console.log({ msg, length: messages.length })
         if (!msg || !msg.content) return;
 
         const newMsg = {
@@ -78,25 +86,41 @@ function App() {
           ...(msg.type === "AGENT" && { content: msg.content, kind: 'AGENT' })
         } as ChatMessage
 
-        console.log({newMsg})
-
         if (newMsg.content) {
           setMessages(state => [
             ...(isLastMsgAPlaceholder(state) ? state.slice(0, -1): state), 
             newMsg
           ]);
         }
-      }
+      },
+      abortController
     ).finally(() => setIsLoading(false))
   }
 
+  function handleNewChat() {
+    setChatId("");
+    setMessages([]);
+    setInputMessage("");
+    setHeroVisible(true);
+    setShowMessages(false);
+    setAborted(false)
+  }
+
+  function handleAbort() {
+    abortController.abort();
+    setAborted(true)
+    setMessages(state => [
+      ...(isLastMsgAPlaceholder(state) ? state.slice(0, -1): state), 
+      {id: "cancel", "content": "Cancelado", kind: 'AI'}
+    ]);
+  }
 
   return (
     <Collapsible.Root onOpenChange={setIsSidebarOpen} className='bg-aishop-900 text-aishop-100'>
       <Header isSidebarOpen={isSidebarOpen}/>
       
       <div className='flex h-screen w-screen'>
-        <Sidebar chats={chats}/>
+        <Sidebar chats={chats} onNewChat={handleNewChat}/>
 
         <Chat.Root>
           <section className='w-full flex flex-1 flex-col items-center justify-center min-h-0'>
@@ -126,6 +150,8 @@ function App() {
               placeholder="O que deseja comprar?"
               onChange={(e) => setInputMessage(e.target.value)}
               onSubmit={handleSubmit}
+              disabled={messages.length > 3}
+              onAbort={handleAbort}
             />
           </section>
 

@@ -39,7 +39,8 @@ export function listChats(): Promise<ListChatsResponse> {
 export async function interactWithChat(
   chatId: ChatId,
   body: ChatQueryRequest,
-  onMessage: (msg: SSEMessage) => void
+  onMessage: (msg: SSEMessage) => void,
+  abortController: AbortController
 ): Promise<void> {
   const res = await fetch(`${BASE_URL}/chats/${chatId}`, {
     method: "POST",
@@ -47,7 +48,8 @@ export async function interactWithChat(
       "Content-Type": "application/json",
       "Accept": "text/event-stream"
     },
-    body: JSON.stringify(body)
+    body: JSON.stringify(body),
+    signal: abortController.signal
   })
 
   const stream = res.body!.getReader();

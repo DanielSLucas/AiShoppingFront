@@ -1,15 +1,17 @@
-import { PaperPlaneRightIcon } from "@phosphor-icons/react";
+import { PaperPlaneRightIcon, StopCircleIcon } from "@phosphor-icons/react";
 import { useEffect, useRef } from "react";
 
 interface Props {
   value: string;
   loading: boolean;
   placeholder?: string;
+  disabled?: boolean;
   onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
   onSubmit: (e: React.FormEvent<HTMLFormElement>) => void;
+  onAbort?: () => void;
 }
 
-export function ChatInput({ value, loading, placeholder, onChange, onSubmit }: Props) {
+export function ChatInput({ value, loading, placeholder, disabled, onChange, onSubmit, onAbort }: Props) {
   const ref = useRef<HTMLTextAreaElement>(null);
 
   const adjustHeight = () => {
@@ -20,10 +22,10 @@ export function ChatInput({ value, loading, placeholder, onChange, onSubmit }: P
   };
 
   useEffect(() => {
-    if (!loading) {
+    if (!loading && !disabled) {
       ref.current?.focus()
     }
-  }, [loading])
+  }, [loading, disabled])
 
   useEffect(() => {
     adjustHeight();
@@ -43,8 +45,8 @@ export function ChatInput({ value, loading, placeholder, onChange, onSubmit }: P
             adjustHeight();
           }}
           placeholder={placeholder || ""}
-          className="w-full p-5 overflow-hidden resize-none min-h-16 max-h-48 bg-transparent outline-none"
-          disabled={loading}
+          className='w-full p-5 overflow-hidden resize-none min-h-16 max-h-48 bg-transparent outline-none transition-opacity duration-200 disabled:opacity-50 disabled:pointer-events-none'
+          disabled={loading || disabled}
           rows={1}
           onKeyDown={e => {
             if (e.key === "Enter" && !e.shiftKey) {
@@ -53,13 +55,28 @@ export function ChatInput({ value, loading, placeholder, onChange, onSubmit }: P
             }
           }}
         />
-        <button 
-          type="submit"
-          className="text-aishop-20 hover:text-aishop-50 rounded mr-2 mb-2 p-2 bg-aishop-600 hover:bg-aishop-500 transition-colors duration-200"
-          disabled={loading}
-        >
-          <PaperPlaneRightIcon />
-        </button>
+        {
+          loading
+          ? (
+            <button 
+              type="button"
+              className="text-aishop-20 hover:text-aishop-50 rounded mr-2 mb-2 p-2 bg-aishop-600 hover:bg-aishop-500 transition-colors duration-200"
+              onClick={onAbort}
+            >
+              <StopCircleIcon />
+            </button>
+          )
+          : (
+            <button 
+              type="submit"
+              className="text-aishop-20 hover:text-aishop-50 rounded mr-2 mb-2 p-2 bg-aishop-600 hover:bg-aishop-500 transition-colors duration-200 disabled:text-aishop-300 disabled:bg-aishop-600"
+              disabled={disabled}
+            >
+              <PaperPlaneRightIcon />
+            </button>
+          )
+        }
+        
       </form>
     </div>
   );
