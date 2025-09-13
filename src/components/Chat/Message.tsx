@@ -1,7 +1,10 @@
+import { useEffect, useState } from "react";
 import ReactMarkdown from 'react-markdown';
 import * as Collapsible from '@radix-ui/react-collapsible'
 import clsx from "clsx";
 import { CaretDownIcon, MagnifyingGlassIcon, RobotIcon, TimerIcon } from '@phosphor-icons/react';
+import remarkGfm from 'remark-gfm';
+import rehypeRaw from 'rehype-raw'
 
 export type ChatMessage = UserMessage 
   | AIMessage | SearchMessage | EndTimeMessage | AgentMessage;
@@ -59,8 +62,24 @@ function UserMessage({ msg, isLast }: ChatMessageProps<UserMessage>) {
 }
 
 function AIMessage({ msg, isLoading, isLast }: ChatMessageProps<AIMessage>) {
+  const [isVisible, setIsVisible] = useState(false);
+
+  useEffect(() => {
+    // Trigger the animation after component mounts
+    const timer = setTimeout(() => {
+      setIsVisible(true);
+    }, 50);
+
+    return () => clearTimeout(timer);
+  }, []);
+
   return (
-    <article className='w-full max-w-3xl flex justify-start'>
+    <article className={clsx(
+      'w-full max-w-3xl flex justify-start transition-all duration-700 ease-out opacity-0',
+      {
+        'opacity-100': isVisible
+      }
+    )}>
       <div className='p-2 rounded-xl border-1 border-aishop-700'>
         {(isLoading && isLast && !msg.thinking) && <span className="text-xs text-aishop-300">Carregando...</span>}
           
@@ -77,7 +96,9 @@ function AIMessage({ msg, isLoading, isLast }: ChatMessageProps<AIMessage>) {
         )}
 
         <div className="prose prose-invert prose-headings:mt-0 w-full max-w-none">
-          <ReactMarkdown>{msg.content}</ReactMarkdown>
+          <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw]}>
+            {msg.content}
+          </ReactMarkdown>
         </div>
       </div>
     </article>
@@ -106,7 +127,7 @@ function EndTimeMessage({ msg }: ChatMessageProps<EndTimeMessage>) {
         <div className='flex items-center gap-2'>
           <TimerIcon />
           <p>
-            {msg.content}
+            {msg.content}s
           </p>
         </div>
       </div>
@@ -120,8 +141,6 @@ function AgentMessage({ msg }: ChatMessageProps<AgentMessage>) {
   const truncatedText = isTruncated
     ? msg.content.slice(0, TRUNCATE_LENGTH) + '...'
     : msg.content;
-
-  console.log({ isTruncated })
 
   return (
     <article className='w-full max-w-3xl flex justify-start'>

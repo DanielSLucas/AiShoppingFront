@@ -15,11 +15,11 @@ export interface ChatQueryRequest {
   specifications?: string;
 }
 
-export type SSEMessage = { type: "ASK_HUMAN" | "RESPONSE" | "AGENT" | "END" | "CANCELLED" | "ERROR"; content: string; } 
-  | { type: "END_TIME"; content: string; }
+export type SSEMessage = { id: string } & ({ type: "ASK_HUMAN" | "RESPONSE" | "AGENT" | "END" | "CANCELLED" | "ERROR"; content: string; } 
+  | { type: "END_TIME"; content: number; }
   | { type: "SEARCH"; content: { query: string; sites: string[] } }
   | { type: "SITE"; content: { id: string; start_time: number; end_time: number; site: string; icon: string; title: string; } }
-  | { type: "PRODUCTS"; content: object; }
+  | { type: "PRODUCTS"; content: object; })
 
 export async function createChat(): Promise<CreateChatResponse> {
   return fetch(`${BASE_URL}/chats`, { method: 'POST' }).then(res => res.json())
@@ -53,19 +53,17 @@ export async function interactWithChat(
   const stream = res.body!.getReader();
   const decoder = new TextDecoder('utf-8');
 
-  let keepStreaming = true;
-  do {
+  while (true) {
     const { done, value } = await stream.read()
-    keepStreaming = !done;
+
+    if (done) break;
 
     if (value) {
       const event = decoder.decode(value);
       
       for await (const match of event.matchAll(/^data:\s([\s\S]+?)(?=\n{2}|$(?![\s|S]))/gm)) {
-        onMessage(JSON.parse(match[1]).content);
+        onMessage(JSON.parse(match[1]));
       }
     }
-
-    
-  } while (keepStreaming);
+  }
 }

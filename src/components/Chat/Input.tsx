@@ -12,25 +12,40 @@ interface Props {
 export function ChatInput({ value, loading, placeholder, onChange, onSubmit }: Props) {
   const ref = useRef<HTMLTextAreaElement>(null);
 
+  const adjustHeight = () => {
+    if (ref.current) {
+      ref.current.style.height = 'auto';
+      ref.current.style.height = `${ref.current.scrollHeight}px`;
+    }
+  };
+
   useEffect(() => {
     if (!loading) {
       ref.current?.focus()
     }
   }, [loading])
 
+  useEffect(() => {
+    adjustHeight();
+  }, [value])
+
   return (
-    <div className="w-3xl px-4 pb-5 bg-aishop-900">
+    <div className="w-3xl pb-5 bg-aishop-900">
       <form 
-        className="relative flex items-center justify-between w-full bg-aishop-700 rounded-2xl"
+        className="relative flex items-end justify-between w-full bg-aishop-700 rounded-2xl border-1 border-transparent focus-within:border-aishop-400 transition-colors duration-200"
         onSubmit={onSubmit}
       >
         <textarea
           ref={ref}
           value={value}
-          onChange={onChange}
+          onChange={(e) => {
+            onChange(e);
+            adjustHeight();
+          }}
           placeholder={placeholder || ""}
-          className="w-full h-6 p-5 overflow-hidden resize-y min-h-16 max-h-100"
+          className="w-full p-5 overflow-hidden resize-none min-h-16 max-h-48 bg-transparent outline-none"
           disabled={loading}
+          rows={1}
           onKeyDown={e => {
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
@@ -40,7 +55,7 @@ export function ChatInput({ value, loading, placeholder, onChange, onSubmit }: P
         />
         <button 
           type="submit"
-          className="text-aishop-20 hover:text-aishop-50 absolute right-2 bottom-2 rounded p-2 bg-aishop-600 hover:bg-aishop-500 transition-colors duration-200"
+          className="text-aishop-20 hover:text-aishop-50 rounded mr-2 mb-2 p-2 bg-aishop-600 hover:bg-aishop-500 transition-colors duration-200"
           disabled={loading}
         >
           <PaperPlaneRightIcon />

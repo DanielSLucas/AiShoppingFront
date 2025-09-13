@@ -15,6 +15,8 @@ export type Chat = {
   name: string;
 }
 
+const isLastMsgAPlaceholder = (s: ChatMessage[]) => s.length && s[s.length-1].kind === 'AI' && s[s.length-1].content === '...'
+
 function App() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [chats, setChats] = useState<Chat[]>([
@@ -23,7 +25,8 @@ function App() {
   ]);
   const [inputMessage, setInputMessage] = useState("");
   const [query, setQuery] = useState("");
-  
+  const [chatId, setChatId] = useState("");
+
   const [isLoading, setIsLoading] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [heroVisible, setHeroVisible] = useState(true);
@@ -45,14 +48,20 @@ function App() {
       setQuery(inputMessage)
     }
     
-    setMessages(state => [...state, { id: String(Date.now()), content: inputMessage, kind: 'USER' }])
+    setMessages(state => [
+      ...state, 
+      { id: String(Date.now()), content: inputMessage, kind: 'USER' },
+      { id: String(Date.now()+1), content: "...", kind: 'AI' } as ChatMessage
+    ])
     setInputMessage("")
 
-    // const chatId = messages.length === 0 ? (await createChat()).id : ""
+    const chat = chatId || (await createChat()).id
+    setChatId(chat);
 
-    setIsLoading(true)
+
+    setIsLoading(true);
     interactWithChat(
-      "mock", 
+      chat, 
       { 
         query: messages.length === 0 ? inputMessage : query, 
         specifications: messages.length === 0 ? undefined : inputMessage 
@@ -61,32 +70,22 @@ function App() {
         console.log({ msg, length: messages.length })
         if (!msg || !msg.content) return;
 
-        if (["ASK_HUMAN","RESPONSE"].includes(msg.type)) {
+        const newMsg = {
+          id: msg.id,
+          ...(["ASK_HUMAN","RESPONSE"].includes(msg.type) && { content: msg.content as string, kind: 'AI' }),
+          ...(msg.type === "SEARCH" && { content: msg.content.query, kind: 'SEARCH', sites: msg.content.sites }),
+          ...(msg.type === "END_TIME" && { content: msg.content.toFixed(2), kind: 'END_TIME' }),
+          ...(msg.type === "AGENT" && { content: msg.content, kind: 'AGENT' })
+        } as ChatMessage
+
+        console.log({newMsg})
+
+        if (newMsg.content) {
           setMessages(state => [
-            ...state, 
-            { id: String(Date.now()), content: msg.content as string, kind: 'AI' }]
-          )
-          
-        } else
-        if (msg.type === "SEARCH") {
-          setMessages(state => [
-            ...state, 
-            { id: String(Date.now()), content: msg.content.query, kind: 'SEARCH', sites: msg.content.sites }]
-          )
-        } else
-        if (msg.type === "END_TIME") {
-          setMessages(state => [
-            ...state, 
-            { id: String(Date.now()), content: msg.content, kind: 'END_TIME'}]
-          )
-        } else
-        if (msg.type === "AGENT") {
-          setMessages(state => [
-            ...state, 
-            { id: String(Date.now()), content: msg.content, kind: 'AGENT'}]
-          )
+            ...(isLastMsgAPlaceholder(state) ? state.slice(0, -1): state), 
+            newMsg
+          ]);
         }
-        
       }
     ).finally(() => setIsLoading(false))
   }
