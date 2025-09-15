@@ -8,7 +8,7 @@ import './styles/global.css'
 import { Sidebar } from './components/Sidebar';
 import clsx from 'clsx';
 import { Header } from './components/Header';
-import { createChat, interactWithChat, listChats } from './lib/api';
+import { createChat, getChat, interactWithChat, listChats } from './lib/api';
 
 export type Chat = {
   id: string;
@@ -115,12 +115,33 @@ function App() {
     ]);
   }
 
+  async function handleSelectChat(chatId: string) {
+    
+    const chat = await getChat(chatId);
+    
+    setChatId(chat.id);
+    
+    const parsedMessages = chat.messages.filter(msg => msg && msg.content).map(msg => {
+      return {
+        id: msg.id,
+        ...(["ASK_HUMAN","RESPONSE"].includes(msg.type) && { content: msg.content as string, kind: 'AI' }),
+        ...(msg.type === "SEARCH" && { content: msg.content.query, kind: 'SEARCH', sites: msg.content.sites }),
+        ...(msg.type === "END_TIME" && { content: msg.content.toFixed(2), kind: 'END_TIME' }),
+        ...(msg.type === "AGENT" && { content: msg.content, kind: 'AGENT' }),
+        ...(msg.type === "USER" && { content: msg.content, kind: 'USER' })
+      } as ChatMessage
+    })
+    
+    setMessages(parsedMessages)
+    setShowMessages(true)
+  }
+
   return (
     <Collapsible.Root onOpenChange={setIsSidebarOpen} className='bg-aishop-900 text-aishop-100'>
       <Header isSidebarOpen={isSidebarOpen}/>
       
       <div className='flex h-screen w-screen'>
-        <Sidebar chats={chats} onNewChat={handleNewChat}/>
+        <Sidebar chats={chats} onNewChat={handleNewChat} onSelectChat={handleSelectChat}/>
 
         <Chat.Root>
           <section className='w-full flex flex-1 flex-col items-center justify-center min-h-0'>

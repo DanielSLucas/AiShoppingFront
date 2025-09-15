@@ -154,7 +154,7 @@ function AgentMessage({ msg }: ChatMessageProps<AgentMessage>) {
           {isTruncated && (
             <Collapsible.Content className='p-2 my-1'>
               <div className="prose prose-invert prose-headings:mt-0 w-full max-w-none">
-                <ReactMarkdown>{msg.content}</ReactMarkdown>
+                <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw]}>{msg.content}</ReactMarkdown>
               </div>
             </Collapsible.Content>
           )}

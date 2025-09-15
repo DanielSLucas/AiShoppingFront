@@ -10,12 +10,18 @@ export interface ListChatsResponse {
   [id: string]: string;
 }
 
+export interface GetChatResponse {
+  id: string;
+  name: string;
+  messages: SSEMessage[]
+}
+
 export interface ChatQueryRequest {
   query: string;
   specifications?: string;
 }
 
-export type SSEMessage = { id: string } & ({ type: "ASK_HUMAN" | "RESPONSE" | "AGENT" | "END" | "CANCELLED" | "ERROR"; content: string; } 
+export type SSEMessage = { id: string } & ({ type: "ASK_HUMAN" | "RESPONSE" | "AGENT" | "END" | "CANCELLED" | "ERROR" | "USER"; content: string; } 
   | { type: "END_TIME"; content: number; }
   | { type: "SEARCH"; content: { query: string; sites: string[] } }
   | { type: "SITE"; content: { id: string; start_time: number; end_time: number; site: string; icon: string; title: string; } }
@@ -28,6 +34,11 @@ export async function createChat(): Promise<CreateChatResponse> {
 export function listChats(): Promise<ListChatsResponse> {
   return fetch(`${BASE_URL}/chats`).then(res => res.json())
 }
+
+export function getChat(chatId: string): Promise<GetChatResponse> {
+  return fetch(`${BASE_URL}/chats/${chatId}`).then(res => res.json())
+}
+
 
 /**
  * Interage com o chat via SSE.

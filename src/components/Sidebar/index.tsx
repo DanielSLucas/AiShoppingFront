@@ -5,9 +5,10 @@ import { NotePencilIcon } from '@phosphor-icons/react';
 type SidebarProps = {
   chats: Chat[]
   onNewChat: () => void
+  onSelectChat: (chatId: string) => void
 }
 
-export function Sidebar({ chats, onNewChat }: SidebarProps) {
+export function Sidebar({ chats, onNewChat, onSelectChat }: SidebarProps) {
   return (
     <Collapsible.Content className='w-56 pt-16 flex flex-col flex-shrink-0 bg-aishop-800 data-[state=open]:px-4 data-[state=closed]:px-0 group data-[state=open]:animate-slide-in data-[state=closed]:animate-slide-out'>
       
@@ -26,7 +27,10 @@ export function Sidebar({ chats, onNewChat }: SidebarProps) {
           <ul className='flex flex-col gap-2'>
             {chats.map(c => (
               <li key={c.id}>
-                <button className='w-full rounded text-start px-2 py-0.5 transition-colors duration-200 hover-aishop-600 truncate'>
+                <button 
+                  className='w-full rounded text-start px-2 py-0.5 transition-colors duration-200 hover-aishop-600 truncate'
+                  onClick={() => onSelectChat(c.id)}
+                >
                   {c.name}
                 </button>
               </li>
